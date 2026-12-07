@@ -1,0 +1,171 @@
+name: CI
+
+on:
+  push:
+    branches: [master, kmp-migration]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: Android build and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      # There is no local.properties here, so the Agora keys are empty. The app
+      # still builds, and video fails at runtime with its existing check() message.
+      - name: Build debug APKs
+        run: ./gradlew assembleDebug
+
+      # testDebugUnitTest covers Android modules, testAndroidHostTest covers KMP ones.
+      - name: Run JVM and Android unit tests
+        run: ./gradlew testDebugUnitTest testAndroidHostTest
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-test-reports
+          path: '**/build/reports/tests/'
+
+  ios:
+    name: iOS build and tests
+    runs-on: macos-latest
+    timeout-minutes: 90
+    env:
+      BUNDLE_ID: com.app.instantmechanic
+      APP_NAME: InstantMechanic
+    defaults:
+      run:
+        # Explicit bash turns on pipefail.
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Cache Kotlin/Native
+        uses: actions/cache@v6
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: konan-${{ runner.os }}-${{ runner.arch }}-
+
+      # Kotlin 2.3.21 is tested with Xcode 26.0. 26.3 is the closest version that
+      # has a matching simulator runtime on the runner.
+      - name: Select Xcode
+        run: |
+          if [ -d /Applications/Xcode_26.3.app ]; then
+            sudo xcode-select -s /Applications/Xcode_26.3.app
+          else
+            echo "::warning::Xcode 26.3 is not on this runner, using the default"
+          fi
+          xcodebuild -version
+
+      # Unqualified on purpose: picks up :domain and :data once they become KMP modules.
+      - name: Run iOS simulator tests
+        run: ./gradlew iosSimulatorArm64Test
+
+      - name: Boot a simulator
+        run: |
+          sdk=$(xcrun --sdk iphonesimulator --show-sdk-version)
+          xcrun simctl list devices available --json > "$RUNNER_TEMP/devices.json"
+
+          # Prefer an iPhone on the runtime that matches the SDK, then any iPhone.
+          udid=$(jq -r --arg runtime "iOS-${sdk//./-}" '
+            [.devices | to_entries[]
+              | select(.key | contains("SimRuntime.iOS-"))
+              | .key as $key
+              | .value[]
+              | select(.name | startswith("iPhone"))
+              | {udid, match: ($key | endswith($runtime))}]
+            | sort_by(.match | not)
+            | .[0].udid // empty
+          ' "$RUNNER_TEMP/devices.json")
+
+          if [ -z "$udid" ]; then
+            echo "::error::No iPhone simulator is available"
+            xcrun simctl list devices
+            exit 1
+          fi
+
+          xcrun simctl boot "$udid" || true
+          xcrun simctl bootstatus "$udid" -b
+          echo "SIMULATOR_UDID=$udid" >> "$GITHUB_ENV"
+
+      - name: Build for the simulator
+        run: |
+          xcodebuild build \
+            -project iosApp/iosApp.xcodeproj \
+            -scheme iosApp \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination "id=$SIMULATOR_UDID" \
+            -derivedDataPath "$RUNNER_TEMP/simulator" \
+            ARCHS=arm64 \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Launch and take a screenshot
+        run: |
+          app="$RUNNER_TEMP/simulator/Build/Products/Debug-iphonesimulator/$APP_NAME.app"
+          xcrun simctl install "$SIMULATOR_UDID" "$app"
+          xcrun simctl launch "$SIMULATOR_UDID" "$BUNDLE_ID"
+          sleep 15
+          xcrun simctl io "$SIMULATOR_UDID" screenshot ios-screenshot.png
+
+          # `launch` succeeds even if the app crashes right after, so check it's still running.
+          xcrun simctl spawn "$SIMULATOR_UDID" launchctl list > "$RUNNER_TEMP/processes.txt"
+          if ! grep -q "UIKitApplication:$BUNDLE_ID" "$RUNNER_TEMP/processes.txt"; then
+            echo "::error::The app is not running 15 seconds after launch"
+            exit 1
+          fi
+
+      - name: Upload the screenshot
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-screenshot
+          path: ios-screenshot.png
+          if-no-files-found: ignore
+
+      - name: Build an unsigned IPA
+        run: |
+          xcodebuild build \
+            -project iosApp/iosApp.xcodeproj \
+            -scheme iosApp \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath "$RUNNER_TEMP/device" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO
+
+          mkdir Payload
+          cp -R "$RUNNER_TEMP/device/Build/Products/Release-iphoneos/$APP_NAME.app" Payload/
+          zip -qry iosApp.ipa Payload
+
+      - name: Upload the IPA
+        uses: actions/upload-artifact@v7
+        with:
+          name: iosApp-unsigned-ipa
+          path: iosApp.ipa
+          if-no-files-found: error
