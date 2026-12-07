@@ -15,3 +15,6 @@
 local.properties
 
 .kotlin/
+/build-logic/build
+/build-logic/.gradle
+xcuserdata/
