@@ -1,4 +1,5 @@
 pluginManagement {
+    includeBuild("build-logic")
     repositories {
         google {
             content {
@@ -26,3 +27,5 @@ rootProject.name = "InstantMechanic"
 include(":app")
 include(":domain")
 include(":data")
+include(":composeApp")
+include(":androidApp")
