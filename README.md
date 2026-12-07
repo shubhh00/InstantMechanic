@@ -304,6 +304,27 @@ AGORA_TEMP_TOKEN=your_temporary_token
 
 ---
 
+## Migration Notes
+
+The app is being migrated to Kotlin Multiplatform with Compose Multiplatform so it can run on Android and iOS. The last Android-only version is tagged `v2-android`.
+
+**Status: phase 1 of 8 (scaffold).** `app` is still the real Android app. The new modules only show a placeholder screen.
+
+| Module | Role |
+|:---|:---|
+| **`composeApp`** | Shared UI for Android and iOS |
+| **`androidApp`** | Android entry point; replaces `app` in phase 5 |
+| **`iosApp`** | Xcode project with the generated Swift entry point only |
+| **`build-logic`** | Gradle convention plugins shared by the modules |
+
+Decisions so far:
+
+- **The Android app is a separate module** because AGP 9 doesn't support the Android application plugin in a multiplatform module.
+- **Compose Multiplatform stays on 1.12.x while Kotlin is on 2.3.x.** Later releases ship iOS libraries that Kotlin 2.3 can't read.
+- **`androidApp` uses the application ID `com.app.instantmechanic.kmp` for now**, so it can be installed next to the real app.
+
+---
+
 <div align="center">
 
 <sub>Built to explore production Android concerns end to end: modular architecture, offline resilience, real-time communication, and measurable performance.</sub>
