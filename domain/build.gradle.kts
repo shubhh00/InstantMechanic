@@ -1,39 +1,17 @@
 plugins {
-    alias(libs.plugins.android.library)
-
-    alias(libs.plugins.hilt)
-    alias(libs.plugins.ksp)
-
+    alias(libs.plugins.instantmechanic.kmp.library)
 }
 
-android {
-    namespace = "com.app.domain"
-    compileSdk {
-        version = release(37) {
-            minorApiLevel = 1
+kotlin {
+    android {
+        namespace = "com.app.domain"
+    }
+
+    sourceSets {
+        commonMain.dependencies {
+            // api: Flow and LocalTime are part of this module's public functions.
+            api(libs.kotlinx.coroutines.core)
+            api(libs.kotlinx.datetime)
         }
     }
-
-    defaultConfig {
-        minSdk = 26
-
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-    }
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
-    }
-
-}
-
-dependencies {
-    implementation(libs.androidx.appcompat)
-    implementation(libs.androidx.core.ktx)
-    implementation(libs.material)
-    testImplementation(libs.junit)
-    androidTestImplementation(libs.androidx.espresso.core)
-    androidTestImplementation(libs.androidx.junit)
-
-    implementation(libs.hilt.android)
-    ksp(libs.hilt.compiler)
 }
