@@ -70,14 +70,13 @@ jobs:
           key: konan-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml') }}
           restore-keys: konan-${{ runner.os }}-${{ runner.arch }}-
 
-      # Kotlin 2.3.21 is tested with Xcode 26.0. 26.3 is the closest version that
-      # has a matching simulator runtime on the runner.
+      # Kotlin 2.4.21 is tested with Xcode 26.4.
       - name: Select Xcode
         run: |
-          if [ -d /Applications/Xcode_26.3.app ]; then
-            sudo xcode-select -s /Applications/Xcode_26.3.app
+          if [ -d /Applications/Xcode_26.4.app ]; then
+            sudo xcode-select -s /Applications/Xcode_26.4.app
           else
-            echo "::warning::Xcode 26.3 is not on this runner, using the default"
+            echo "::warning::Xcode 26.4 is not on this runner, using the default"
           fi
           xcodebuild -version
 

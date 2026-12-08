@@ -320,7 +320,7 @@ The app is being migrated to Kotlin Multiplatform with Compose Multiplatform so 
 Decisions so far:
 
 - **The Android app is a separate module** because AGP 9 doesn't support the Android application plugin in a multiplatform module.
-- **Compose Multiplatform stays on 1.12.x while Kotlin is on 2.3.x.** Later releases ship iOS libraries that Kotlin 2.3 can't read.
+- **Kotlin is on 2.4.21** because it officially supports this project's AGP and Gradle versions, and the current Compose Multiplatform iOS libraries need Kotlin 2.4.
 - **`androidApp` uses the application ID `com.app.instantmechanic.kmp` for now**, so it can be installed next to the real app.
 
 ---
