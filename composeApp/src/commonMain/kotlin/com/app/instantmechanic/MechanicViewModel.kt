@@ -5,14 +5,12 @@ import androidx.lifecycle.viewModelScope
 import com.app.domain.model.Mechanic
 import com.app.domain.model.isOpenNow
 import com.app.domain.repository.MechanicRepository
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 enum class MechanicListFilter {
     NEARBY,
@@ -29,8 +27,7 @@ data class MechanicUiState(
     val errorMessage: String? = null
 )
 
-@HiltViewModel
-class MechanicViewModel @Inject constructor(
+class MechanicViewModel(
     private val repository: MechanicRepository
 ) : ViewModel() {
 

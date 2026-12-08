@@ -1,28 +1,26 @@
 package com.app.instantmechanic
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import com.app.instantmechanic.resources.Res
-import com.app.instantmechanic.resources.app_name
-import org.jetbrains.compose.resources.stringResource
+import com.app.instantmechanic.navigation.InstantMechanicNavHost
+import com.app.instantmechanic.ui.theme.InstantMechanicTheme
 
-// Placeholder until the real screens move here in phase 4.
+/**
+ * The shared app. Koin must be started first.
+ *
+ * @param pendingMechanicId a garage to open, from a deep link or notification
+ * @param videoConsultationContent the platform's video call screen, or null to hide the feature
+ */
 @Composable
-fun App() {
-    MaterialTheme {
-        Surface(modifier = Modifier.fillMaxSize()) {
-            Box(contentAlignment = Alignment.Center) {
-                Text(
-                    text = stringResource(Res.string.app_name),
-                    style = MaterialTheme.typography.headlineMedium
-                )
-            }
-        }
+fun App(
+    pendingMechanicId: String?,
+    onPendingHandled: () -> Unit,
+    videoConsultationContent: (@Composable (onCallFinished: () -> Unit) -> Unit)?
+) {
+    InstantMechanicTheme {
+        InstantMechanicNavHost(
+            pendingMechanicId = pendingMechanicId,
+            onPendingHandled = onPendingHandled,
+            videoConsultationContent = videoConsultationContent
+        )
     }
 }

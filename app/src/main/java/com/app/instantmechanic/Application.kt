@@ -4,6 +4,8 @@ import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import com.app.data.di.dataModule
+import com.app.instantmechanic.di.androidPlatformModule
+import com.app.instantmechanic.di.appModule
 import dagger.hilt.android.HiltAndroidApp
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.startKoin
@@ -26,7 +28,7 @@ class InstantMechanicApp :
         // Before super.onCreate(), where Hilt starts injecting: MechanicModule reads from Koin.
         startKoin {
             androidContext(this@InstantMechanicApp)
-            modules(dataModule)
+            modules(dataModule, appModule, androidPlatformModule)
         }
         super.onCreate()
     }

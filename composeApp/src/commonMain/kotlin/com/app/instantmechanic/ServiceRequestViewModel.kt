@@ -1,21 +1,18 @@
 package com.app.instantmechanic
 
-import android.os.Bundle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.app.domain.model.ServiceRequest
 import com.app.domain.repository.ServiceRequestRepository
 import com.app.domain.repository.SubmissionOutcome
-import com.app.instantmechanic.worker.ServiceRequestSyncScheduler
-import com.google.firebase.analytics.FirebaseAnalytics
-import com.google.firebase.crashlytics.FirebaseCrashlytics
-import dagger.hilt.android.lifecycle.HiltViewModel
+import com.app.instantmechanic.platform.AnalyticsTracker
+import com.app.instantmechanic.platform.CrashReporter
+import com.app.instantmechanic.platform.SyncScheduler
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 sealed interface ServiceRequestUiState {
 
@@ -32,12 +29,11 @@ sealed interface ServiceRequestUiState {
     ) : ServiceRequestUiState
 }
 
-@HiltViewModel
-class ServiceRequestViewModel @Inject constructor(
+class ServiceRequestViewModel(
     private val repository: ServiceRequestRepository,
-    private val syncScheduler: ServiceRequestSyncScheduler,
-    private val analytics: FirebaseAnalytics,
-    private val crashlytics: FirebaseCrashlytics
+    private val syncScheduler: SyncScheduler,
+    private val analytics: AnalyticsTracker,
+    private val crashReporter: CrashReporter
 ) : ViewModel() {
 
     private val _uiState =
@@ -65,14 +61,11 @@ class ServiceRequestViewModel @Inject constructor(
                     syncScheduler.scheduleSync()
                 }
 
-                analytics.logEvent(
-                    "service_request_created",
-                    Bundle().apply {
-                        putString(
-                            "sync_status",
-                            if (queuedForSync) "queued" else "sent"
-                        )
-                    }
+                analytics.log(
+                    event = "service_request_created",
+                    params = mapOf(
+                        "sync_status" to if (queuedForSync) "queued" else "sent"
+                    )
                 )
                 _uiState.value = ServiceRequestUiState.Success(
                     queuedForSync = queuedForSync
@@ -85,7 +78,7 @@ class ServiceRequestViewModel @Inject constructor(
                         ?: "Unable to save service request"
                 )
             } catch (exception: Exception) {
-                crashlytics.recordException(exception)
+                crashReporter.record(exception)
                 _uiState.value = ServiceRequestUiState.Error(
                     message = exception.message
                         ?: "Unable to save service request"

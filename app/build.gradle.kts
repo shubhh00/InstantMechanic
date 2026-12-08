@@ -78,6 +78,7 @@ android {
 
 dependencies {
     implementation(platform(libs.androidx.compose.bom))
+    implementation(project(":composeApp"))
     implementation(project(":data"))
     implementation(project(":domain"))
     implementation(libs.androidx.activity.compose)
@@ -87,8 +88,6 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
-    implementation(libs.androidx.navigation.compose)
-    implementation(libs.coil.compose)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
@@ -99,7 +98,7 @@ dependencies {
 
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
-    // :data is wired with Koin. Hilt goes away with :app in phase 5.
+    // The shared modules use Koin. Hilt goes away with :app in phase 5.
     implementation(libs.koin.android)
     implementation(libs.androidx.hilt.viewmodel.compose)
     implementation("androidx.compose.material:material-icons-extended")

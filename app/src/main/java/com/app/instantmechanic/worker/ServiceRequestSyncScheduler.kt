@@ -8,18 +8,14 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkRequest
-import dagger.hilt.android.qualifiers.ApplicationContext
+import com.app.instantmechanic.platform.SyncScheduler
 import java.util.concurrent.TimeUnit
-import javax.inject.Inject
-import javax.inject.Singleton
 
-@Singleton
-class ServiceRequestSyncScheduler @Inject constructor(
-    @ApplicationContext
+class ServiceRequestSyncScheduler(
     private val context: Context
-) {
+) : SyncScheduler {
 
-    fun scheduleSync() {
+    override fun scheduleSync() {
         val constraints = Constraints.Builder()
             .setRequiredNetworkType(NetworkType.CONNECTED)
             .build()

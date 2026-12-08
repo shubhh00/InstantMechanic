@@ -5,4 +5,4 @@ import platform.UIKit.UIViewController
 
 // Called from ContentView.swift.
 @Suppress("FunctionName")
-fun MainViewController(): UIViewController = ComposeUIViewController { App() }
+fun MainViewController(): UIViewController = ComposeUIViewController { PlaceholderApp() }

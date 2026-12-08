@@ -1,6 +1,5 @@
 package com.app.instantmechanic.screens
 
-import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,6 +39,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.app.instantmechanic.MechanicListFilter
 import com.app.instantmechanic.MechanicViewModel
+import com.app.instantmechanic.platform.ReportDrawnWhen
 
 @Composable
 fun MechanicScreen(

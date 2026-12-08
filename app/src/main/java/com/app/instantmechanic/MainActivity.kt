@@ -13,8 +13,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
-import com.app.instantmechanic.navigation.InstantMechanicNavHost
-import com.app.instantmechanic.ui.theme.InstantMechanicTheme
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import com.app.instantmechanic.video.VideoConsultationScreen
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -35,13 +35,18 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         setContent {
-            InstantMechanicTheme {
-                InstantMechanicNavHost(
-                    notificationMechanicId = notificationMechanicId,
-                    onNotificationHandled = {
-                        notificationMechanicId = null
-                    })
-            }
+            App(
+                pendingMechanicId = notificationMechanicId,
+                onPendingHandled = {
+                    notificationMechanicId = null
+                },
+                videoConsultationContent = { onCallFinished ->
+                    VideoConsultationScreen(
+                        viewModel = hiltViewModel(),
+                        onCallFinished = onCallFinished
+                    )
+                }
+            )
         }
     }
 
