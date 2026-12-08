@@ -1,29 +1,26 @@
 package com.app.instantmechanic.di
 
-import com.app.data.mechanic.MechanicRepositoryImpl
-import com.app.data.serviceRequest.ServiceRequestRepositoryImpl
 import com.app.domain.repository.MechanicRepository
 import com.app.domain.repository.ServiceRequestRepository
-import dagger.Binds
 import dagger.Module
+import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import org.koin.core.context.GlobalContext
 import javax.inject.Singleton
 
+/** Temporary bridge: hands the Koin-built repositories to Hilt until phase 5 removes Hilt. */
 @Module
 @InstallIn(SingletonComponent::class)
-abstract class MechanicModule {
+object MechanicModule {
 
-    @Binds
+    @Provides
     @Singleton
-    abstract fun bindMechanicRepository(
-        impl: MechanicRepositoryImpl
-    ): MechanicRepository
+    fun provideMechanicRepository(): MechanicRepository =
+        GlobalContext.get().get()
 
-    @Binds
+    @Provides
     @Singleton
-    abstract fun bindServiceRequestRepository(
-        impl: ServiceRequestRepositoryImpl
-    ): ServiceRequestRepository
-
+    fun provideServiceRequestRepository(): ServiceRequestRepository =
+        GlobalContext.get().get()
 }

@@ -308,11 +308,12 @@ AGORA_TEMP_TOKEN=your_temporary_token
 
 The app is being migrated to Kotlin Multiplatform with Compose Multiplatform so it can run on Android and iOS. The last Android-only version is tagged `v2-android`.
 
-**Status: phase 2 of 8 (domain).** `domain` is now shared code. `app` is still the real Android app, and `composeApp`, `androidApp` and `iosApp` only show a placeholder screen.
+**Status: phase 3 of 8 (data).** `domain` and `data` are now shared code. `app` is still the real Android app, and `composeApp`, `androidApp` and `iosApp` only show a placeholder screen.
 
 | Module | Role |
 |:---|:---|
 | **`domain`** | Shared models, repository contracts and opening-hours logic |
+| **`data`** | Shared networking (Ktor), database (Room) and repositories, wired with Koin |
 | **`composeApp`** | Shared UI for Android and iOS |
 | **`androidApp`** | Android entry point; replaces `app` in phase 5 |
 | **`iosApp`** | Xcode project with the generated Swift entry point only |
@@ -324,6 +325,11 @@ Decisions so far:
 - **Kotlin is on 2.4.21** because it officially supports this project's AGP and Gradle versions, and the current Compose Multiplatform iOS libraries need Kotlin 2.4.
 - **`androidApp` uses the application ID `com.app.instantmechanic.kmp` for now**, so it can be installed next to the real app.
 - **Opening hours use `kotlinx-datetime` instead of `java.time`**, which doesn't exist on iOS. The rules are unchanged, including reading `24:00` as midnight.
+- **Service requests are sent over Firebase's REST API instead of the Firebase Database SDK**, which has no shared Kotlin version. Each upload is a `PUT` to the request's own ID, so retrying can't create duplicates.
+- **The Room schema is unchanged**, so existing installs keep their data without a migration. Both platforms use the same bundled SQLite, which makes the Android app slightly larger.
+- **`app` still uses Hilt, with a small bridge that gets the repositories from Koin.** Both go away with `app` in phase 5.
+
+The Realtime Database rules must allow public reads of `/mechanics` and writes to `/serviceRequests/$id`. Keep `/serviceRequests` unreadable, because it holds customer names and phone numbers.
 
 ---
 
