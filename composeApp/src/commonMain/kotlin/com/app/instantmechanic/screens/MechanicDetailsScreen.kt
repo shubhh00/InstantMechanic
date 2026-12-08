@@ -2,21 +2,22 @@ package com.app.instantmechanic.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -27,7 +28,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.app.domain.model.isOpenNow
+import com.app.domain.model.OpeningStatus
+import com.app.domain.model.isOpenAllDay
+import com.app.domain.model.openingStatusNow
 import com.app.instantmechanic.MechanicViewModel
 import com.app.instantmechanic.utils.formatTimeTo12Hour
 
@@ -42,25 +45,22 @@ fun MechanicDetailsScreen(
     val mechanic = uiState.mechanics.find { it.id == mechanicId }
 
     if (mechanic == null) {
-        Box(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center
-        ) {
-            if (uiState.isInitialLoading || uiState.isRefreshing) {
-                CircularProgressIndicator(color = Color(0xFFFF6B0B))
-            } else {
-                Text("Mechanic not found")
-            }
-        }
+        MechanicUnavailableContent(
+            isLoading = uiState.isInitialLoading || uiState.isRefreshing,
+            onBack = onBack
+        )
         return
     }
 
-    val isOpen = mechanic.isOpenNow()
+    val openingStatus = mechanic.openingStatusNow()
+    val isOpenAllDay = mechanic.isOpenAllDay()
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xFFFFFBF3))
+            .safeDrawingPadding()
+            .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -116,33 +116,25 @@ fun MechanicDetailsScreen(
             )
         }
 
-        Surface(
-            shape = RoundedCornerShape(50),
-            color = if (isOpen) {
-                Color(0xFFEAF7E6)
-            } else {
-                Color(0xFFFFECEA)
-            }
-        ) {
-            Text(
-                text = if (isOpen) {
+        OpeningStatusBadge(
+            status = openingStatus,
+            text = when (openingStatus) {
+                OpeningStatus.OPEN -> if (isOpenAllDay) {
+                    OPEN_24_HOURS
+                } else {
                     "Open until ${formatTimeTo12Hour(mechanic.closeTime)}"
-                } else {
+                }
+
+                OpeningStatus.CLOSED ->
                     "Closed • Opens ${formatTimeTo12Hour(mechanic.openTime)}"
-                },
-                modifier = Modifier.padding(
-                    horizontal = 12.dp,
-                    vertical = 5.dp
-                ),
-                color = if (isOpen) {
-                    Color(0xFF2E7D32)
-                } else {
-                    Color(0xFFC62828)
-                },
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold
+
+                OpeningStatus.UNKNOWN -> HOURS_UNAVAILABLE
+            },
+            contentPadding = PaddingValues(
+                horizontal = 12.dp,
+                vertical = 5.dp
             )
-        }
+        )
 
         HorizontalDivider(
             color = Color(0xFFE8E0D9)
@@ -169,7 +161,11 @@ fun MechanicDetailsScreen(
             title = "Working hours"
         ) {
             Text(
-                text = "${formatTimeTo12Hour(mechanic.openTime)} - ${formatTimeTo12Hour(mechanic.closeTime)}",
+                text = when {
+                    openingStatus == OpeningStatus.UNKNOWN -> HOURS_UNAVAILABLE
+                    isOpenAllDay -> OPEN_24_HOURS
+                    else -> "${formatTimeTo12Hour(mechanic.openTime)} - ${formatTimeTo12Hour(mechanic.closeTime)}"
+                },
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = Color(0xFF1C1917)

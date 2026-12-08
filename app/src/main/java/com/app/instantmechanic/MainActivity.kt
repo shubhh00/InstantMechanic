@@ -3,9 +3,11 @@ package com.app.instantmechanic
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -32,7 +34,14 @@ class MainActivity : ComponentActivity() {
 
         readNavigationTarget(intent)
         requestNotificationPermission()
-        enableEdgeToEdge()
+        // The app has no dark theme, so the bars need dark icons even in system dark mode.
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.light(
+                scrim = Color.argb(0xE6, 0xFF, 0xFF, 0xFF),
+                darkScrim = Color.argb(0x80, 0x1B, 0x1B, 0x1B)
+            )
+        )
 
         setContent {
             App(

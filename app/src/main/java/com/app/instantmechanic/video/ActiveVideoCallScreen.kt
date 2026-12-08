@@ -1,6 +1,7 @@
 package com.app.instantmechanic.video
 
 import android.view.SurfaceView
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,6 +24,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,6 +33,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.view.WindowCompat
 
 @Composable
 fun ActiveVideoCallScreen(
@@ -43,6 +46,8 @@ fun ActiveVideoCallScreen(
     onEndCall: () -> Unit
 ) {
     val remoteUid = uiState.remoteUid
+
+    LightStatusBarIcons()
 
     Box(
         modifier = Modifier
@@ -299,6 +304,21 @@ private fun CallControlButton(
                 contentDescription = contentDescription,
                 tint = Color.White
             )
+        }
+    }
+}
+
+/** The rest of the app uses dark icons, which can't be seen on this black screen. */
+@Composable
+private fun LightStatusBarIcons() {
+    val window = LocalActivity.current?.window ?: return
+
+    DisposableEffect(window) {
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        controller.isAppearanceLightStatusBars = false
+
+        onDispose {
+            controller.isAppearanceLightStatusBars = true
         }
     }
 }

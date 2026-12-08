@@ -6,9 +6,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -75,12 +83,24 @@ fun MechanicScreen(
                 modifier = modifier
                     .fillMaxSize()
                     .background(Color(0xFFFFFBF3))
+                    .windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(
+                            WindowInsetsSides.Top + WindowInsetsSides.Horizontal
+                        )
+                    )
             ) {
+                // The list scrolls behind the navigation bar, but its end stays clear of it.
+                val navigationBarHeight = WindowInsets.navigationBars
+                    .asPaddingValues()
+                    .calculateBottomPadding()
+
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
-                        horizontal = 16.dp,
-                        vertical = 20.dp
+                        start = 16.dp,
+                        top = 20.dp,
+                        end = 16.dp,
+                        bottom = 20.dp + navigationBarHeight
                     ),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
@@ -172,6 +192,7 @@ private fun InitialErrorContent(
         modifier = modifier
             .fillMaxSize()
             .background(Color(0xFFFFFBF3))
+            .safeDrawingPadding()
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp)

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.app.domain.model.Mechanic
 import com.app.domain.model.isOpenNow
 import com.app.domain.repository.MechanicRepository
+import com.app.domain.repository.NetworkUnavailableException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,6 +18,11 @@ enum class MechanicListFilter {
     OPEN_NOW
 }
 
+enum class RefreshFailure {
+    OFFLINE,
+    OTHER
+}
+
 data class MechanicUiState(
     val mechanics: List<Mechanic> = emptyList(),
     val searchQuery: String = "",
@@ -24,8 +30,26 @@ data class MechanicUiState(
     val visibleMechanics: List<Mechanic> = emptyList(),
     val isInitialLoading: Boolean = true,
     val isRefreshing: Boolean = false,
-    val errorMessage: String? = null
-)
+    val refreshFailure: RefreshFailure? = null
+) {
+    // Worked out from the current list, which can arrive from the cache after a failed refresh.
+    val errorMessage: String?
+        get() = when (refreshFailure) {
+            null -> null
+
+            RefreshFailure.OFFLINE -> if (mechanics.isEmpty()) {
+                "Unable to load mechanics. Check your internet connection."
+            } else {
+                "You're offline. Showing saved mechanics."
+            }
+
+            RefreshFailure.OTHER -> if (mechanics.isEmpty()) {
+                "Unable to load mechanics. Please try again later."
+            } else {
+                "Couldn't update the list. Showing saved mechanics."
+            }
+        }
+}
 
 class MechanicViewModel(
     private val repository: MechanicRepository
@@ -70,7 +94,7 @@ class MechanicViewModel(
                 it.copy(
                     isInitialLoading = !hasCachedData,
                     isRefreshing = hasCachedData,
-                    errorMessage = null
+                    refreshFailure = null
                 )
             }
 
@@ -81,7 +105,7 @@ class MechanicViewModel(
                     it.copy(
                         isInitialLoading = false,
                         isRefreshing = false,
-                        errorMessage = null
+                        refreshFailure = null
                     )
                 }
             } catch (error: CancellationException) {
@@ -91,22 +115,14 @@ class MechanicViewModel(
                     currentState.copy(
                         isInitialLoading = false,
                         isRefreshing = false,
-                        errorMessage = if (
-                            currentState.mechanics.isEmpty()
-                        ) {
-                            "Unable to load mechanics. Check your internet connection."
+                        refreshFailure = if (error is NetworkUnavailableException) {
+                            RefreshFailure.OFFLINE
                         } else {
-                            "You're offline. Showing saved mechanics."
+                            RefreshFailure.OTHER
                         }
                     )
                 }
             }
-        }
-    }
-
-    fun getMechanicById(id: String): Mechanic? {
-        return _uiState.value.mechanics.find { mechanic ->
-            mechanic.id == id
         }
     }
 

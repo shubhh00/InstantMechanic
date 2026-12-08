@@ -308,13 +308,13 @@ AGORA_TEMP_TOKEN=your_temporary_token
 
 The app is being migrated to Kotlin Multiplatform with Compose Multiplatform so it can run on Android and iOS. The last Android-only version is tagged `v2-android`.
 
-**Status: phase 3 of 8 (data).** `domain` and `data` are now shared code. `app` is still the real Android app, and `composeApp`, `androidApp` and `iosApp` only show a placeholder screen.
+**Status: phase 4 of 8 (shared presentation).** The screens, ViewModels, navigation and theme are now shared code in `composeApp`, on top of the shared `domain` and `data`. `app` is still the real Android app and shows the shared UI. `androidApp` and `iosApp` show a placeholder screen until phases 5 and 6.
 
 | Module | Role |
 |:---|:---|
 | **`domain`** | Shared models, repository contracts and opening-hours logic |
 | **`data`** | Shared networking (Ktor), database (Room) and repositories, wired with Koin |
-| **`composeApp`** | Shared UI for Android and iOS |
+| **`composeApp`** | Shared screens, ViewModels and navigation, plus interfaces for platform services |
 | **`androidApp`** | Android entry point; replaces `app` in phase 5 |
 | **`iosApp`** | Xcode project with the generated Swift entry point only |
 | **`build-logic`** | Gradle convention plugins shared by the modules |
@@ -324,10 +324,22 @@ Decisions so far:
 - **The Android app is a separate module** because AGP 9 doesn't support the Android application plugin in a multiplatform module.
 - **Kotlin is on 2.4.21** because it officially supports this project's AGP and Gradle versions, and the current Compose Multiplatform iOS libraries need Kotlin 2.4.
 - **`androidApp` uses the application ID `com.app.instantmechanic.kmp` for now**, so it can be installed next to the real app.
-- **Opening hours use `kotlinx-datetime` instead of `java.time`**, which doesn't exist on iOS. The rules are unchanged, including reading `24:00` as midnight.
+- **Opening hours use `kotlinx-datetime` instead of `java.time`**, which doesn't exist on iOS. AM and PM are now always written in English capitals instead of following the phone's language.
 - **Service requests are sent over Firebase's REST API instead of the Firebase Database SDK**, which has no shared Kotlin version. Each upload is a `PUT` to the request's own ID, so retrying can't create duplicates.
 - **The Room schema is unchanged**, so existing installs keep their data without a migration. Both platforms use the same bundled SQLite, which makes the Android app slightly larger.
-- **`app` still uses Hilt, with a small bridge that gets the repositories from Koin.** Both go away with `app` in phase 5.
+- **The shared UI reaches Android-only features through small interfaces**: `SyncScheduler` (WorkManager), `AnalyticsTracker` (Firebase Analytics), `CrashReporter` (Crashlytics) and `FeatureFlags` (Remote Config). Remote Config is now fetched once per app start instead of every time the list opens.
+- **Video calls stay in the Android app** because they use the Agora Android SDK. `App()` takes the call screen as an optional parameter and hides the video card without it.
+- **Navigation uses type-safe routes** instead of text patterns, so IDs no longer need manual encoding.
+- **Coil was removed** because the app doesn't load any images from the network.
+- **`app` still uses Hilt for video calls and the sync worker.** It goes away with `app` in phase 5.
+
+Bugs fixed in phase 4, after the code was moved:
+
+- **Opening hours:** missing or invalid hours crashed the list and now show "Hours unavailable". Overnight and 24-hour garages are no longer always closed.
+- **Service requests:** leaving during an upload no longer strands the request, and failures now reach Crashlytics. Numbers with `+91` or a leading `0` are read correctly. Garages without listed services offer "General inspection".
+- **Navigation:** a double tap on Back no longer leaves a blank screen, links that start the app always open the garage, and "Mechanic not found" has a Back button.
+- **Screens:** the details screen scrolls, and the request form survives rotation and the app being closed in the background. Content and icons no longer clash with the status bar.
+- **Messages:** server errors are no longer reported as being offline.
 
 The Realtime Database rules must allow public reads of `/mechanics` and writes to `/serviceRequests/$id`. Keep `/serviceRequests` unreadable, because it holds customer names and phone numbers.
 

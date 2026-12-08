@@ -71,12 +71,9 @@ class ServiceRequestViewModel(
                     queuedForSync = queuedForSync
                 )
             } catch (exception: CancellationException) {
+                // The user left during the upload. The request is saved, so send it later.
+                syncScheduler.scheduleSync()
                 throw exception
-            } catch (exception: Exception) {
-                _uiState.value = ServiceRequestUiState.Error(
-                    message = exception.message
-                        ?: "Unable to save service request"
-                )
             } catch (exception: Exception) {
                 crashReporter.record(exception)
                 _uiState.value = ServiceRequestUiState.Error(

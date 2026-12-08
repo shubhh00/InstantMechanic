@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -11,7 +12,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -20,7 +20,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.app.domain.model.Mechanic
-import com.app.domain.model.isOpenNow
+import com.app.domain.model.OpeningStatus
+import com.app.domain.model.openingStatusNow
 
 @Composable
 fun MechanicCard(
@@ -28,7 +29,7 @@ fun MechanicCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val isOpen = mechanic.isOpenNow()
+    val openingStatus = mechanic.openingStatusNow()
 
     Card(
         onClick = onClick,
@@ -60,29 +61,18 @@ fun MechanicCard(
                     color = Color(0xFF1C1917)
                 )
 
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = if (isOpen) {
-                        Color(0xFFEAF7E6)
-                    } else {
-                        Color(0xFFFFECEA)
-                    }
-                ) {
-                    Text(
-                        text = if (isOpen) "Open" else "Closed",
-                        modifier = Modifier.padding(
-                            horizontal = 10.dp,
-                            vertical = 4.dp
-                        ),
-                        color = if (isOpen) {
-                            Color(0xFF2E7D32)
-                        } else {
-                            Color(0xFFC62828)
-                        },
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold
+                OpeningStatusBadge(
+                    status = openingStatus,
+                    text = when (openingStatus) {
+                        OpeningStatus.OPEN -> "Open"
+                        OpeningStatus.CLOSED -> "Closed"
+                        OpeningStatus.UNKNOWN -> HOURS_UNAVAILABLE
+                    },
+                    contentPadding = PaddingValues(
+                        horizontal = 10.dp,
+                        vertical = 4.dp
                     )
-                }
+                )
             }
 
             Row(

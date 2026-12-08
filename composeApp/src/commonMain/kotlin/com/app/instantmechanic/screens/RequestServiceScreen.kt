@@ -8,8 +8,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -34,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -42,6 +43,13 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.app.domain.model.Mechanic
 import com.app.instantmechanic.ServiceRequestUiState
+import com.app.instantmechanic.utils.normalizePhoneNumber
+
+// Room for a country code, such as 0091 or +91.
+private const val MAX_PHONE_INPUT_LENGTH = 15
+
+// Offered when a garage lists no services, because the form needs one.
+private const val GENERAL_INSPECTION = "General inspection"
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
@@ -59,18 +67,17 @@ fun RequestServiceScreen(
     onSuccessDismiss: () -> Unit,
     onErrorDismiss: () -> Unit
 ) {
-    var customerName by remember { mutableStateOf("") }
-    var phoneNumber by remember { mutableStateOf("") }
-    var vehicleNumber by remember { mutableStateOf("") }
-    var selectedService by remember { mutableStateOf("") }
-    var problemDescription by remember { mutableStateOf("") }
+    var customerName by rememberSaveable { mutableStateOf("") }
+    var phoneNumber by rememberSaveable { mutableStateOf("") }
+    var vehicleNumber by rememberSaveable { mutableStateOf("") }
+    var selectedService by rememberSaveable { mutableStateOf("") }
+    var problemDescription by rememberSaveable { mutableStateOf("") }
 
     var serviceMenuExpanded by remember { mutableStateOf(false) }
-    var showErrors by remember { mutableStateOf(false) }
+    var showErrors by rememberSaveable { mutableStateOf(false) }
 
-    val isPhoneValid =
-        phoneNumber.length == 10 &&
-                phoneNumber.all { it.isDigit() }
+    val normalizedPhoneNumber = normalizePhoneNumber(phoneNumber)
+    val isPhoneValid = normalizedPhoneNumber != null
 
     val isFormValid =
         customerName.isNotBlank() &&
@@ -98,7 +105,7 @@ fun RequestServiceScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xFFFFFBF3))
-            .imePadding()
+            .safeDrawingPadding()
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -154,8 +161,8 @@ fun RequestServiceScreen(
             value = phoneNumber,
             onValueChange = { input ->
                 phoneNumber = input
-                    .filter(Char::isDigit)
-                    .take(10)
+                    .filter { it.isDigit() || it == '+' }
+                    .take(MAX_PHONE_INPUT_LENGTH)
             },
             modifier = Modifier.fillMaxWidth(),
             label = {
@@ -225,6 +232,7 @@ fun RequestServiceScreen(
                 }
             ) {
                 mechanic.services
+                    .ifEmpty { listOf(GENERAL_INSPECTION) }
                     .sortedBy { it.lowercase() }
                     .forEach { service ->
                         DropdownMenuItem(
@@ -280,7 +288,7 @@ fun RequestServiceScreen(
                 ) {
                     onSubmit(
                         customerName,
-                        phoneNumber,
+                        normalizedPhoneNumber,
                         vehicleNumber,
                         selectedService,
                         problemDescription
@@ -330,7 +338,7 @@ fun RequestServiceScreen(
             text = {
                 Text(
                     text = if (successState.queuedForSync) {
-                        "You're offline. Your request is saved and will be sent automatically when you're back online."
+                        "We couldn't send your request right now. It's saved and will be sent automatically."
                     } else {
                         "Your service request has been submitted successfully."
                     }
