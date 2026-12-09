@@ -8,6 +8,7 @@ import com.app.instantmechanic.platform.FirebaseAnalyticsTracker
 import com.app.instantmechanic.platform.RemoteConfigFeatureFlags
 import com.app.instantmechanic.platform.SyncScheduler
 import com.app.instantmechanic.video.AgoraVideoClient
+import com.app.instantmechanic.video.VideoCallClient
 import com.app.instantmechanic.video.VideoCallViewModel
 import com.app.instantmechanic.worker.ServiceRequestSyncScheduler
 import com.app.instantmechanic.worker.ServiceRequestSyncWorker
@@ -29,6 +30,6 @@ val androidPlatformModule = module {
 
     worker { ServiceRequestSyncWorker(androidContext(), get(), repository = get()) }
 
-    single { AgoraVideoClient(androidContext()) }
+    single<VideoCallClient> { AgoraVideoClient(androidContext()) }
     viewModel { VideoCallViewModel(get()) }
 }

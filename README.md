@@ -274,7 +274,7 @@ Unit tests cover:
 git clone https://github.com/shubhh00/InstantMechanic.git
 ```
 
-**2.** Add your Firebase `google-services.json` file under the `app/` directory.
+**2.** Add your Firebase `google-services.json` file under the `androidApp/` directory.
 
 **3.** Add the following values to the root `local.properties` file:
 
@@ -308,14 +308,14 @@ AGORA_TEMP_TOKEN=your_temporary_token
 
 The app is being migrated to Kotlin Multiplatform with Compose Multiplatform so it can run on Android and iOS. The last Android-only version is tagged `v2-android`.
 
-**Status: phase 4 of 8 (shared presentation).** The screens, ViewModels, navigation and theme are now shared code in `composeApp`, on top of the shared `domain` and `data`. `app` is still the real Android app and shows the shared UI. `androidApp` and `iosApp` show a placeholder screen until phases 5 and 6.
+**Status: phase 5 of 8 (Android app).** The screens, ViewModels, navigation and theme are shared code in `composeApp`, on top of the shared `domain` and `data`. `androidApp` is now the real Android app and the old `app` module is gone. `iosApp` shows a placeholder screen until phase 6.
 
 | Module | Role |
 |:---|:---|
 | **`domain`** | Shared models, repository contracts and opening-hours logic |
 | **`data`** | Shared networking (Ktor), database (Room) and repositories, wired with Koin |
 | **`composeApp`** | Shared screens, ViewModels and navigation, plus interfaces for platform services |
-| **`androidApp`** | Android entry point; replaces `app` in phase 5 |
+| **`androidApp`** | The Android app: start-up, video calls (Agora), background sync (WorkManager) and Firebase |
 | **`iosApp`** | Xcode project with the generated Swift entry point only |
 | **`build-logic`** | Gradle convention plugins shared by the modules |
 
@@ -323,7 +323,7 @@ Decisions so far:
 
 - **The Android app is a separate module** because AGP 9 doesn't support the Android application plugin in a multiplatform module.
 - **Kotlin is on 2.4.21** because it officially supports this project's AGP and Gradle versions, and the current Compose Multiplatform iOS libraries need Kotlin 2.4.
-- **`androidApp` uses the application ID `com.app.instantmechanic.kmp` for now**, so it can be installed next to the real app.
+- **`androidApp` keeps the application ID `com.app.instantmechanic`**, so it installs as an update over the old app and keeps its saved data.
 - **Opening hours use `kotlinx-datetime` instead of `java.time`**, which doesn't exist on iOS. AM and PM are now always written in English capitals instead of following the phone's language.
 - **Service requests are sent over Firebase's REST API instead of the Firebase Database SDK**, which has no shared Kotlin version. Each upload is a `PUT` to the request's own ID, so retrying can't create duplicates.
 - **The Room schema is unchanged**, so existing installs keep their data without a migration. Both platforms use the same bundled SQLite, which makes the Android app slightly larger.
@@ -331,7 +331,7 @@ Decisions so far:
 - **Video calls stay in the Android app** because they use the Agora Android SDK. `App()` takes the call screen as an optional parameter and hides the video card without it.
 - **Navigation uses type-safe routes** instead of text patterns, so IDs no longer need manual encoding.
 - **Coil was removed** because the app doesn't load any images from the network.
-- **`app` still uses Hilt for video calls and the sync worker.** It goes away with `app` in phase 5.
+- **Koin replaced Hilt everywhere**, because Hilt only works on Android. The sync worker is created by Koin's WorkManager factory.
 
 Bugs fixed in phase 4, after the code was moved:
 
@@ -340,6 +340,15 @@ Bugs fixed in phase 4, after the code was moved:
 - **Navigation:** a double tap on Back no longer leaves a blank screen, links that start the app always open the garage, and "Mechanic not found" has a Back button.
 - **Screens:** the details screen scrolls, and the request form survives rotation and the app being closed in the background. Content and icons no longer clash with the status bar.
 - **Messages:** server errors are no longer reported as being offline.
+
+Bugs fixed in phase 5, after the Android code was moved:
+
+- **Video calls:** "Try again" now sets up Agora again and leaves the failed call first, so it can actually reconnect. The screen stays on during a call. The Connect button and the call controls no longer sit under the navigation bar, and the Connect button stays on screen in landscape.
+- **Service requests:** a new request no longer waits behind an old request's retry delay, which could last hours.
+- **Privacy:** the database with customers' names and phone numbers is left out of Android backups and device transfers.
+- **Links:** a link or notification that opened the app no longer opens its garage again after Android closes the app in the background.
+
+Known and not fixed: **every video call joins the same demo channel** (`instant_mechanic_consultation`) with a temporary token from `local.properties`. A real version needs a server that gives each consultation its own channel and token.
 
 The Realtime Database rules must allow public reads of `/mechanics` and writes to `/serviceRequests/$id`. Keep `/serviceRequests` unreadable, because it holds customer names and phone numbers.
 

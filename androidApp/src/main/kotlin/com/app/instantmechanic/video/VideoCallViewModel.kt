@@ -28,7 +28,7 @@ data class VideoCallUiState(
 )
 
 class VideoCallViewModel(
-    private val videoClient: AgoraVideoClient
+    private val videoClient: VideoCallClient
 ) : ViewModel() {
 
     private val _uiState =
@@ -108,6 +108,9 @@ class VideoCallViewModel(
         }
 
         try {
+            // Sets Agora up again if that failed before, so "Try again" can recover.
+            videoClient.initialize()
+
             videoClient.joinChannel(
                 channelName = DEMO_CHANNEL_NAME,
                 uid = BuildConfig.AGORA_RTC_UID,
@@ -207,6 +210,9 @@ class VideoCallViewModel(
     }
 
     private fun moveToError(message: String) {
+        // Leave a half-joined channel, or "Try again" is rejected as already joined.
+        videoClient.leaveChannel()
+
         _uiState.update {
             it.copy(
                 phase = VideoCallPhase.ERROR,

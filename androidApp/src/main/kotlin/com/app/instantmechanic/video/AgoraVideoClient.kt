@@ -34,7 +34,7 @@ sealed interface VideoCallEvent {
 
 class AgoraVideoClient(
     private val appContext: Context
-) {
+) : VideoCallClient {
 
     private var rtcEngine: RtcEngine? = null
 
@@ -42,7 +42,7 @@ class AgoraVideoClient(
         extraBufferCapacity = 10
     )
 
-    val events: SharedFlow<VideoCallEvent> =
+    override val events: SharedFlow<VideoCallEvent> =
         _events.asSharedFlow()
 
     private val eventHandler =
@@ -83,7 +83,7 @@ class AgoraVideoClient(
             }
         }
 
-    fun initialize() {
+    override fun initialize() {
         if (rtcEngine != null) {
             return
         }
@@ -107,7 +107,7 @@ class AgoraVideoClient(
         }
     }
 
-    fun setupLocalVideo(surfaceView: SurfaceView) {
+    override fun setupLocalVideo(surfaceView: SurfaceView) {
         val engine = requireNotNull(rtcEngine) {
             "Agora must be initialized before setting up video"
         }
@@ -123,7 +123,7 @@ class AgoraVideoClient(
         engine.startPreview()
     }
 
-    fun setupRemoteVideo(
+    override fun setupRemoteVideo(
         surfaceView: SurfaceView,
         remoteUid: Int
     ) {
@@ -140,10 +140,10 @@ class AgoraVideoClient(
         )
     }
 
-    fun joinChannel(
+    override fun joinChannel(
         channelName: String,
         uid: Int,
-        token: String? = null
+        token: String?
     ) {
         val engine = requireNotNull(rtcEngine) {
             "Agora must be initialized before joining a channel"
@@ -173,11 +173,11 @@ class AgoraVideoClient(
         }
     }
 
-    fun setMicrophoneEnabled(enabled: Boolean) {
+    override fun setMicrophoneEnabled(enabled: Boolean) {
         rtcEngine?.muteLocalAudioStream(!enabled)
     }
 
-    fun setCameraEnabled(enabled: Boolean) {
+    override fun setCameraEnabled(enabled: Boolean) {
         rtcEngine?.enableLocalVideo(enabled)
 
         if (enabled) {
@@ -185,16 +185,16 @@ class AgoraVideoClient(
         }
     }
 
-    fun switchCamera() {
+    override fun switchCamera() {
         rtcEngine?.switchCamera()
     }
 
-    fun leaveChannel() {
+    override fun leaveChannel() {
         rtcEngine?.stopPreview()
         rtcEngine?.leaveChannel()
     }
 
-    fun release() {
+    override fun release() {
         val engineExists = rtcEngine != null
 
         if (!engineExists) {

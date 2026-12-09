@@ -30,15 +30,16 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        readNavigationTarget(intent)
+        // After process death Android restores the screens and hands back the original
+        // intent, whose link or notification was already handled before.
+        if (savedInstanceState == null) {
+            readNavigationTarget(intent)
+        }
         requestNotificationPermission()
-        // The app has no dark theme, so the bars need dark icons even in system dark mode.
+        // The app has no dark theme, so the status bar needs dark icons even in system
+        // dark mode. The navigation bar keeps the default, which draws its own scrim.
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.light(
-                scrim = Color.argb(0xE6, 0xFF, 0xFF, 0xFF),
-                darkScrim = Color.argb(0x80, 0x1B, 0x1B, 0x1B)
-            )
+            statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
         )
 
         setContent {

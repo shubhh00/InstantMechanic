@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -31,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
@@ -48,6 +50,7 @@ fun ActiveVideoCallScreen(
     val remoteUid = uiState.remoteUid
 
     LightStatusBarIcons()
+    KeepScreenOn()
 
     Box(
         modifier = Modifier
@@ -88,6 +91,7 @@ fun ActiveVideoCallScreen(
         Row(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
                 .padding(
                     horizontal = 20.dp,
                     vertical = 32.dp
@@ -304,6 +308,20 @@ private fun CallControlButton(
                 contentDescription = contentDescription,
                 tint = Color.White
             )
+        }
+    }
+}
+
+/** Stops the screen from turning off while a call is on screen. */
+@Composable
+private fun KeepScreenOn() {
+    val view = LocalView.current
+
+    DisposableEffect(view) {
+        view.keepScreenOn = true
+
+        onDispose {
+            view.keepScreenOn = false
         }
     }
 }
