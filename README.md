@@ -308,7 +308,7 @@ AGORA_TEMP_TOKEN=your_temporary_token
 
 The app is being migrated to Kotlin Multiplatform with Compose Multiplatform so it can run on Android and iOS. The last Android-only version is tagged `v2-android`.
 
-**Status: phase 5 of 8 (Android app).** The screens, ViewModels, navigation and theme are shared code in `composeApp`, on top of the shared `domain` and `data`. `androidApp` is now the real Android app and the old `app` module is gone. `iosApp` shows a placeholder screen until phase 6.
+**Status: phase 6 of 8 (iOS).** The screens, ViewModels, navigation and theme are shared code in `composeApp`, on top of the shared `domain` and `data`. `androidApp` is the Android app, and `iosApp` now runs the same shared app on iOS.
 
 | Module | Role |
 |:---|:---|
@@ -316,7 +316,7 @@ The app is being migrated to Kotlin Multiplatform with Compose Multiplatform so 
 | **`data`** | Shared networking (Ktor), database (Room) and repositories, wired with Koin |
 | **`composeApp`** | Shared screens, ViewModels and navigation, plus interfaces for platform services |
 | **`androidApp`** | The Android app: start-up, video calls (Agora), background sync (WorkManager) and Firebase |
-| **`iosApp`** | Xcode project with the generated Swift entry point only |
+| **`iosApp`** | Xcode project with the generated Swift entry point only; the screens come from `composeApp` |
 | **`build-logic`** | Gradle convention plugins shared by the modules |
 
 Decisions so far:
@@ -347,6 +347,15 @@ Bugs fixed in phase 5, after the Android code was moved:
 - **Service requests:** a new request no longer waits behind an old request's retry delay, which could last hours.
 - **Privacy:** the database with customers' names and phone numbers is left out of Android backups and device transfers.
 - **Links:** a link or notification that opened the app no longer opens its garage again after Android closes the app in the background.
+
+What iOS doesn't have yet, and why:
+
+- **Background sync:** saved requests are sent while the app is open, one sync at a time. Sending them in the background needs `BGTaskScheduler`.
+- **Analytics and crash reporting:** the Firebase iOS SDK needs CocoaPods or Swift Package Manager, which this project doesn't use. Analytics does nothing on iOS, and errors are printed to the log.
+- **Video calls:** they use the Agora Android SDK, so the video card is hidden on iOS.
+- **Deep links and notifications** aren't connected on iOS.
+
+How iOS is tested without a Mac: CI runs the shared tests and UI tests on the iOS simulator. The UI tests start the real app on fake data and go through the list, search, filters, the details screen and sending a request. CI then launches the app in light and dark mode and uploads screenshots, plus an unsigned `.ipa` that can be installed on an iPhone with Sideloadly.
 
 Known and not fixed: **every video call joins the same demo channel** (`instant_mechanic_consultation`) with a temporary token from `local.properties`. A real version needs a server that gives each consultation its own channel and token.
 

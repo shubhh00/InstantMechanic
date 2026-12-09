@@ -123,27 +123,40 @@ jobs:
             ARCHS=arm64 \
             CODE_SIGNING_ALLOWED=NO
 
-      - name: Launch and take a screenshot
+      - name: Launch and take screenshots
         run: |
           app="$RUNNER_TEMP/simulator/Build/Products/Debug-iphonesimulator/$APP_NAME.app"
           xcrun simctl install "$SIMULATOR_UDID" "$app"
-          xcrun simctl launch "$SIMULATOR_UDID" "$BUNDLE_ID"
-          sleep 15
-          xcrun simctl io "$SIMULATOR_UDID" screenshot ios-screenshot.png
 
-          # `launch` succeeds even if the app crashes right after, so check it's still running.
-          xcrun simctl spawn "$SIMULATOR_UDID" launchctl list > "$RUNNER_TEMP/processes.txt"
-          if ! grep -q "UIKitApplication:$BUNDLE_ID" "$RUNNER_TEMP/processes.txt"; then
-            echo "::error::The app is not running 15 seconds after launch"
-            exit 1
-          fi
+          # Launches the app, waits for the list to load, takes a screenshot and
+          # checks the app is still running (`launch` succeeds even if it crashes right after).
+          launch_and_capture() {
+            xcrun simctl terminate "$SIMULATOR_UDID" "$BUNDLE_ID" 2>/dev/null || true
+            xcrun simctl launch "$SIMULATOR_UDID" "$BUNDLE_ID"
+            sleep 15
+            xcrun simctl io "$SIMULATOR_UDID" screenshot "$1"
+            xcrun simctl spawn "$SIMULATOR_UDID" launchctl list > "$RUNNER_TEMP/processes.txt"
+            if ! grep -q "UIKitApplication:$BUNDLE_ID" "$RUNNER_TEMP/processes.txt"; then
+              echo "::error::The app is not running 15 seconds after launch ($1)"
+              exit 1
+            fi
+          }
 
-      - name: Upload the screenshot
+          xcrun simctl ui "$SIMULATOR_UDID" appearance light
+          launch_and_capture ios-screenshot.png
+
+          # The app has no dark theme; this shows how it looks when the phone is in dark mode.
+          xcrun simctl ui "$SIMULATOR_UDID" appearance dark
+          launch_and_capture ios-screenshot-dark.png
+
+      - name: Upload the screenshots
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: ios-screenshot
-          path: ios-screenshot.png
+          path: |
+            ios-screenshot.png
+            ios-screenshot-dark.png
           if-no-files-found: ignore
 
       - name: Build an unsigned IPA

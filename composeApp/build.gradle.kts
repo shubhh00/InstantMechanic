@@ -29,6 +29,14 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.androidx.activity.compose)
         }
+        iosMain.dependencies {
+            // Android gets :data through androidApp; on iOS this module starts Koin itself.
+            implementation(project(":data"))
+        }
+        iosTest.dependencies {
+            // UI tests run on iOS only: on Android they would need Robolectric.
+            implementation(libs.compose.multiplatform.ui.test)
+        }
         commonTest.dependencies {
             implementation(libs.kotlinx.coroutines.test)
         }
