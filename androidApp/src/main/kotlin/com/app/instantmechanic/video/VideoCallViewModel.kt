@@ -3,13 +3,11 @@ package com.app.instantmechanic.video
 import android.view.SurfaceView
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 import com.app.instantmechanic.BuildConfig
 
 enum class VideoCallPhase {
@@ -29,8 +27,7 @@ data class VideoCallUiState(
     val errorMessage: String? = null
 )
 
-@HiltViewModel
-class VideoCallViewModel @Inject constructor(
+class VideoCallViewModel(
     private val videoClient: AgoraVideoClient
 ) : ViewModel() {
 

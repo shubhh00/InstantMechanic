@@ -24,7 +24,6 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "InstantMechanic"
-include(":app")
 include(":domain")
 include(":data")
 include(":composeApp")

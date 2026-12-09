@@ -3,7 +3,6 @@ package com.app.instantmechanic.video
 import android.content.Context
 import android.view.SurfaceView
 import com.app.instantmechanic.BuildConfig
-import dagger.hilt.android.qualifiers.ApplicationContext
 import io.agora.rtc2.ChannelMediaOptions
 import io.agora.rtc2.Constants
 import io.agora.rtc2.IRtcEngineEventHandler
@@ -13,8 +12,6 @@ import io.agora.rtc2.video.VideoCanvas
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
-import javax.inject.Inject
-import javax.inject.Singleton
 
 sealed interface VideoCallEvent {
 
@@ -35,9 +32,8 @@ sealed interface VideoCallEvent {
     ) : VideoCallEvent
 }
 
-@Singleton
-class AgoraVideoClient @Inject constructor(
-    @ApplicationContext private val appContext: Context
+class AgoraVideoClient(
+    private val appContext: Context
 ) {
 
     private var rtcEngine: RtcEngine? = null

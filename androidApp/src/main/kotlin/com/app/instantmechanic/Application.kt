@@ -1,35 +1,29 @@
 package com.app.instantmechanic
 
 import android.app.Application
-import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import com.app.data.di.dataModule
 import com.app.instantmechanic.di.androidPlatformModule
 import com.app.instantmechanic.di.appModule
-import dagger.hilt.android.HiltAndroidApp
 import org.koin.android.ext.koin.androidContext
+import org.koin.androidx.workmanager.factory.KoinWorkerFactory
 import org.koin.core.context.startKoin
-import javax.inject.Inject
 
-@HiltAndroidApp
 class InstantMechanicApp :
     Application(),
     Configuration.Provider {
 
-    @Inject
-    lateinit var workerFactory: HiltWorkerFactory
-
+    // WorkManager's default initializer is removed in the manifest, so it starts here.
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
-            .setWorkerFactory(workerFactory)
+            .setWorkerFactory(KoinWorkerFactory())
             .build()
 
     override fun onCreate() {
-        // Before super.onCreate(), where Hilt starts injecting: MechanicModule reads from Koin.
+        super.onCreate()
         startKoin {
             androidContext(this@InstantMechanicApp)
             modules(dataModule, appModule, androidPlatformModule)
         }
-        super.onCreate()
     }
 }
